@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ChargeSpot</title>
+<meta name="claude:search" content="A clickable prototype for finding public charging points for phones, laptops and electric vehicles. Choose a device, pick a free point, handle a point that is taken, and track sample charging.">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#10302b;--mute:#4d6a64;--go:#08705a;--on:#fff;--warn:#9a4a00;--line:#c5d6d0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1d1a;--card:#152b27;--ink:#e6f2ee;--mute:#a3beb7;--go:#4fd3ac;--on:#06231c;--warn:#ffb266;--line:#2e4a44;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1d1a;--card:#152b27;--ink:#e6f2ee;--mute:#a3beb7;--go:#4fd3ac;--on:#06231c;--warn:#ffb266;--line:#2e4a44;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:390px;margin:auto;padding:20px 16px}
+h1{font-size:1.6rem;margin:8px 0}p{margin:6px 0;color:var(--mute)}
+button{display:block;box-sizing:border-box;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0;cursor:pointer}
+button.main{background:var(--go);color:var(--on);text-align:center;font-weight:600;border:0}
+small{display:block;color:var(--mute)}.w{color:var(--warn);font-weight:600}
+.box{border:2px solid var(--warn);border-radius:10px;padding:12px;background:var(--card)}
+.bar{height:26px;background:var(--line);border-radius:13px;overflow:hidden}.bar i{display:block;height:100%;background:var(--go)}
+</style></head><body><main id="app" aria-live="polite"></main>
+<script>
+const D={Phone:["20 minutes","Free",[["Railway station, platform 1","200 m","2 of 6 free","USB-C"],["College library","350 m","4 of 8 free","USB-C and USB-A"],["Bus stand kiosk","500 m","Full","USB-A"]]],
+Laptop:["45 minutes","₹20",[["Station waiting room","200 m","1 of 2 free","Wall socket"],["College library","350 m","3 of 5 free","Wall socket"],["City mall food court","900 m","Full","Wall socket"]]],
+"Electric vehicle":["60 minutes","₹180",[["Market parking","600 m","1 of 2 free","Scooter"],["City mall parking","900 m","2 of 4 free","Car and scooter"],["Highway fuel station","1.2 km","Not working","Car, CCS2"]]]};
+let type,spot,tried,pct,note;
+const app=document.getElementById("app"),off=s=>/Full|Not/.test(s[2]),here=()=>D[type][2][spot];
+function show(html,acts){app.innerHTML=html;acts.forEach(([label,fn,main])=>{const b=document.createElement("button");b.innerHTML=label;if(main)b.className="main";b.onclick=fn;app.append(b)});window.scrollTo(0,0)}
+function home(){tried=false;note="";show("<h1>ChargeSpot</h1><p>Find a free public charging point near you.</p><p>What do you want to charge?</p>",Object.keys(D).map(k=>[k,()=>{type=k;list()}]))}
+function list(){const rows=D[type][2].map((s,i)=>[`<b>${s[0]}</b><small>${s[1]}, ${s[3]}</small><span class="${off(s)?"w":""}">${s[2]}</span>`,()=>{spot=i;off(s)?blocked():detail()}]);
+show(`<h1>${type} points nearby</h1><p>Sample data. Tap a point.</p>${note}`,[...rows,["Back",home]])}
+function detail(){const s=here();show(`<h1>${s[0]}</h1><p>${s[1]} away</p><p>Connector: ${s[3]}</p><p>Availability: ${s[2]}</p><p>Time: ${D[type][0]}. Price: ${D[type][1]}.</p>`,[["Reserve for 10 minutes",reserve,true],["Back to list",list]])}
+function nearest(){spot=D[type][2].findIndex(s=>!off(s));detail()}
+function blocked(){show(`<h1>${here()[0]}</h1><div class="box"><b class="w">${here()[2]==="Full"?"All points are in use":"This point is not working"}</b><p>You cannot reserve it. Choose another point.</p></div>`,[["Show the nearest free point",nearest,true],["Back to list",list]])}
+// The first try at the first point fails on purpose, to demonstrate recovery
+function reserve(){if(spot===0&&!tried){tried=true;show('<h1>Just taken</h1><div class="box"><b class="w">Someone else took the last free point.</b><p>Nothing was booked and you were not charged.</p></div>',[["Try the next nearest point",()=>{spot=1;detail()},true],["Back to list",list]]);return}
+show(`<h1>Point reserved</h1><p>${here()[0]}</p><h1>Code CS-204</h1><p>Enter this code at the point, then plug in.</p>`,[["I have plugged in",()=>{pct=20;charge()},true],["Report: point not working",report],["Cancel reservation",list]])}
+function report(){note='<div class="box">Report saved in this demo and your reservation is cancelled. Choose another point.</div>';const s=here(),old=s[2];s[2]="Not working";list()}
+function charge(){const full=pct>=80;show(`<h1>${full?"Ready to unplug":"Charging"}</h1><h1>${pct}%</h1><div class="bar"><i style="width:${pct}%"></i></div><p>${full?"Please unplug so the next person can use this point.":"Simulated progress."}</p>`,[full?["Finish",done,true]:["Skip ahead in time",()=>{pct+=30;charge()},true]])}
+function done(){show(`<h1>Charging complete</h1><p>${here()[0]}</p><p>Price: ${D[type][1]} (demo, no real payment).</p>`,[["Find another point",home,true]])}
+home();
+</script></body></html>
